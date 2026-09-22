@@ -37,14 +37,14 @@ public class WalletServiceImpl implements WalletService {
     @Override
     public BalanceEnquiryResponse checkBalance(Long id) {
         Wallet wallet =walletRepository.findById(id)
-                .orElseThrow(()-> new WalletNotFoundException("wallet not found."));
+                .orElseThrow(()-> new WalletNotFoundException("wallet not found."+id));
         return walletMapper.toResponse(wallet) ;
     }
     @Transactional
     @Override
     public DepositResponse depositMoney(Long id, DepositRequest request) {
         Wallet wallet= walletRepository.findById(id)
-                .orElseThrow(()->new WalletNotFoundException("Wallet doesn't exists"));
+                .orElseThrow(()->new WalletNotFoundException("Wallet doesn't exists"+id));
         wallet.setBalance(wallet.getBalance().add(request.getAmount()));
 
         Transaction tx= transactionMapper.toDepositTransaction(wallet,request.getAmount());
@@ -56,7 +56,7 @@ public class WalletServiceImpl implements WalletService {
     @Override
     public WithdrawResponse withdrawMoney(Long id, WithdrawRequest request) {
         Wallet wallet = walletRepository.findById(id)
-                .orElseThrow(()->new WalletNotFoundException("Wallet doesn't exists"));
+                .orElseThrow(()->new WalletNotFoundException("Wallet doesn't exists"+id));
         if(wallet.getBalance().compareTo(request.getAmount())<0)
             throw new InsufficientBalanceException("not enough funds.");
         wallet.setBalance(wallet.getBalance().subtract(request.getAmount()));

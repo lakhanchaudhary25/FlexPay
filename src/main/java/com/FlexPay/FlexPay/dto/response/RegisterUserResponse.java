@@ -15,3 +15,6 @@ public class RegisterUserResponse {
     private String email;
     private String profilePictureUrl;
 }
+
+
+
