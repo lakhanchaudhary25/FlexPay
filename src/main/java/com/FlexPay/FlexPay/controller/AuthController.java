@@ -1,11 +1,13 @@
 package com.FlexPay.FlexPay.controller;
 
 import com.FlexPay.FlexPay.dto.request.LoginRequest;
+import com.FlexPay.FlexPay.dto.request.RefreshTokenRequest;
 import com.FlexPay.FlexPay.dto.request.RegisterUserRequest;
 import com.FlexPay.FlexPay.dto.response.LoginResponse;
 import com.FlexPay.FlexPay.dto.response.LogoutResponse;
 import com.FlexPay.FlexPay.dto.response.RegisterUserResponse;
 import com.FlexPay.FlexPay.security.CustomUserDetails;
+import com.FlexPay.FlexPay.security.RefreshTokenService;
 import com.FlexPay.FlexPay.services.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,16 +23,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
     private final UserService userService;
-
+    private final RefreshTokenService refreshTokenService;
     @PostMapping("/users")
-    public RegisterUserResponse registerUser(@Valid @RequestBody RegisterUserRequest request) {
-        return userService.registerUser(request);
+    public ResponseEntity<RegisterUserResponse> registerUser(@Valid @RequestBody RegisterUserRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.registerUser(request));
     }
 
 
     @PostMapping("/tokens")
-    public LoginResponse userLogin(@Valid @RequestBody LoginRequest loginRequest){
-        return userService.loginUser(loginRequest);
+    public ResponseEntity<LoginResponse> userLogin(@Valid @RequestBody LoginRequest loginRequest){
+        return ResponseEntity.ok(userService.loginUser(loginRequest));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refreshToken(
+            @Valid @RequestBody RefreshTokenRequest request) {
+
+        LoginResponse response =
+                refreshTokenService.rotateRefreshToken(request.getRefreshToken());
+
+        return ResponseEntity.ok(response);
+
     }
 
     @PostMapping("/logout-all-devices")

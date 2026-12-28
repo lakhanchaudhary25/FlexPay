@@ -1,7 +1,9 @@
 package com.FlexPay.FlexPay.repository;
 
 import com.FlexPay.FlexPay.entities.RefreshToken;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -28,4 +30,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken,Long>
             @Param("revokedAt") Instant revokedAt
     );
     List<RefreshToken> findAllByFamilyId(UUID familyId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT r FROM RefreshToken r
+    WHERE r.tokenHash = :tokenHash
+""")
+    Optional<RefreshToken> findByTokenHashForUpdate(
+            @Param("tokenHash") String tokenHash
+    );
 }

@@ -27,24 +27,19 @@ public class JwtService {
 
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
-
-    public String generateToken(Authentication authentication, int tokenVersion) {
-
-        String username = authentication.getName();
-
-
+    public String generateToken(String username , int tokenVersion){
         return Jwts.builder()
                 .subject(username)
                 .claim("tokenVersion", tokenVersion)
                 .issuedAt(new Date())
-                .expiration(
-                        new Date(
-                                System.currentTimeMillis()
-                                        + EXPIRATION_TIME
-                        )
-                )
+                .expiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(signingKey)
                 .compact();
+    }
+
+    public String generateToken(Authentication authentication, int tokenVersion) {
+
+        return generateToken(authentication.getName(), tokenVersion);
     }
 
     public Claims extractClaims(String token) {

@@ -1,4 +1,5 @@
 package com.FlexPay.FlexPay.security;
+import com.FlexPay.FlexPay.dto.response.LoginResponse;
 import com.FlexPay.FlexPay.entities.RefreshToken;
 import com.FlexPay.FlexPay.entities.User;
 import com.FlexPay.FlexPay.enums.AccountStatus;
@@ -6,13 +7,12 @@ import com.FlexPay.FlexPay.exception.TokenExpiredException;
 import com.FlexPay.FlexPay.exception.TokenNotFoundException;
 import com.FlexPay.FlexPay.exception.TokenReuseException;
 import com.FlexPay.FlexPay.exception.UserBlockedException;
+import com.FlexPay.FlexPay.mapper.UserMapper;
 import com.FlexPay.FlexPay.repository.RefreshTokenRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -25,6 +25,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Service
 public class RefreshTokenService {
+    private final UserMapper mapper;
+    private final JwtService jwtService;
     private final TokenFamilyRevocationService tokenFamilyRevocationService;
     private final RefreshTokenRepository tokenRepository;
     @Value("${jwt.refresh-token-expiration}")
@@ -79,7 +81,7 @@ public class RefreshTokenService {
 
         String hashToken = hashToken(rawToken);
 
-        RefreshToken token = tokenRepository.findByTokenHash(hashToken).
+        RefreshToken token = tokenRepository.findByTokenHashForUpdate(hashToken).
                 orElseThrow(()-> new TokenNotFoundException("Invalid Refresh Token"));
 
         if (!token.getExpiresAt().isAfter(Instant.now())) {
@@ -105,15 +107,14 @@ public class RefreshTokenService {
     }
 
    @Transactional
-    public String rotateRefreshToken(String rawToken){
+    public LoginResponse rotateRefreshToken(String rawToken){
 
         RefreshToken token = validateRefreshToken(rawToken);
-
         token.setRevokedAt(Instant.now());
-
         User user = token.getUser();
-
-        return createRefreshToken(user, token.getFamilyId());
+        String accessToken = jwtService.generateToken(user.getEmail(),user.getTokenVersion());
+        String refreshToken = createRefreshToken(user, token.getFamilyId());
+        return mapper.toLoginResponse(refreshToken,accessToken,"Bearer","New Tokens Generated");
     }
 
 
