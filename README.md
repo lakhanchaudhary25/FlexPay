@@ -1,262 +1,66 @@
-# 💳 FlexPay – Transactional Financial Backend
-
-A robust, enterprise-grade backend application that simulates a secure digital wallet system. **FlexPay** enables users to create accounts, manage wallet balances, deposit and withdraw funds, and perform ACID-compliant peer-to-peer money transfers.
-
-> **Current Version:** V1 (Core Architecture)
-
-This project focuses on building a production-style backend using **Spring Boot**, emphasizing clean architecture, RESTful API design, transactional consistency, and maintainable code.
+# FlexPay
 
----
+FlexPay is a learning project: a Spring Boot REST API for user accounts and a digital wallet. I’m building it to practice backend fundamentals and progressively add the reliability patterns used in transactional systems. It is a demo, not a real-money or production-ready financial service.
 
-# 📂 Project Structure
+## What’s implemented
 
-```text
-FlexPay/
-├── .mvn/
-│   └── wrapper/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/
-│   │   │       └── FlexPay/
-│   │   │           └── FlexPay/
-│   │   │               ├── config/
-│   │   │               ├── constants/
-│   │   │               ├── controller/
-│   │   │               ├── dto/
-│   │   │               ├── entities/
-│   │   │               ├── enums/
-│   │   │               ├── exception/
-│   │   │               ├── mapper/
-│   │   │               ├── repository/
-│   │   │               ├── services/
-│   │   │               ├── util/
-│   │   │               └── FlexPayApplication.java
-│   │   └── resources/
-│   │       ├── static/
-│   │       ├── templates/
-│   │       └── application.properties
-│   └── test/
-│       └── java/
-├── .gitattributes
-├── .gitignore
-├── HELP.md
-├── mvnw
-├── mvnw.cmd
-└── pom.xml
-```
+- User registration with request validation and BCrypt password hashing.
+- Wallet creation, balance checks, deposits, withdrawals, and peer-to-peer transfers.
+- Transaction records for wallet activity and an endpoint for transaction history.
+- A layered structure with controllers, services, repositories, entities, DTOs, and mappers.
+- Centralized API error handling and role-based authorization scaffolding.
+- JWT authentication work is underway; access-token login and the refresh-token lifecycle are not complete or verified yet.
 
----
+Wallet operations use database transactions, but concurrent balance updates are not protected yet. Do not treat transfers as safe for concurrent or real-world financial use.
 
-# 🚀 Features (V1)
+## Tech stack
 
-### 💰 Wallet Management
+- Java 21
+- Spring Boot 4.1.0
+- Spring MVC, Spring Security, Spring Data JPA, and Hibernate
+- MySQL
+- Maven
+- JJWT
 
-* Automatic wallet creation during user registration.
-* Deposit money.
-* Withdraw money.
-* Check wallet balance.
+## API overview
 
-### 🔄 ACID-Compliant Money Transfers
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/auth/users` | Register a user |
+| `POST` | `/auth/tokens` | Login (token work in progress) |
+| `GET` | `/users` | Get the authenticated user's profile |
+| `PUT` | `/users/passwords` | Change the authenticated user's password |
+| `GET` | `/wallets/balance` | Check the authenticated user's balance |
+| `POST` | `/wallets/deposits` | Deposit into the authenticated user's wallet |
+| `POST` | `/wallets/withdrawals` | Withdraw from the authenticated user's wallet |
+| `POST` | `/transactions` | Transfer funds to another user |
+| `GET` | `/wallets/transactions` | Get the authenticated user's transaction history |
 
-* Secure peer-to-peer wallet transfers.
-* Uses Spring's `@Transactional` for atomic operations.
-* Hibernate Dirty Checking ensures database consistency.
-* Prevents partial or inconsistent transactions.
+Except for registration and login, endpoints require authentication. The API and authentication flow are still evolving.
 
-### 📜 Transaction History
+## Run locally
 
-* Maintains a complete ledger of:
+1. Install Java 21 and have a local MySQL server available.
+2. Create the `wallet_db` database.
+3. Configure the datasource credentials in `src/main/resources/application.properties`. Keep real credentials out of Git.
+4. Set `JWT_SECRET` to a Base64-encoded signing key in your environment.
+5. Start the app:
 
-  * Deposits
-  * Withdrawals
-  * Transfers
+   ```bash
+   ./mvnw spring-boot:run
+   ```
 
-### ⚠ Global Exception Handling
+The current Hibernate configuration updates the schema automatically for local development. Database migrations are a planned improvement; do not use this schema setup for production.
 
-Centralized exception handling using `@RestControllerAdvice`.
+## Roadmap
 
-Examples:
+1. Finish access-token and refresh-token issuance, rotation, and revocation; then add tests for the auth lifecycle.
+2. Add idempotency to money-moving requests so retries cannot apply the same operation twice.
+3. Protect wallet updates against concurrent transfers and withdrawals; test competing operations and balance invariants.
+4. Add pagination and stable ordering to transaction history.
+5. Add an email outbox so email delivery can be retried without coupling it to the main database transaction.
+6. Add database migrations and broader automated tests for wallet operations, authorization, and error responses.
 
-* `InsufficientBalanceException`
-* `WalletNotFoundException`
-* `UserNotFoundException`
+## Project status
 
-Returns meaningful HTTP status codes and error responses.
-
-### 🔒 Data Isolation
-
-Implements the **DTO + Mapper Pattern** to separate internal database entities from API request/response models.
-
----
-
-# 🛠 Tech Stack
-
-| Category            | Technology          |
-| ------------------- | ------------------- |
-| Language            | Java 17+            |
-| Framework           | Spring Boot 3.x     |
-| Build Tool          | Maven               |
-| Database            | MySQL               |
-| ORM                 | Hibernate           |
-| Data Access         | Spring Data JPA     |
-| Validation          | Hibernate Validator |
-| Password Encryption | BCrypt              |
-
----
-
-# 🏗 Architecture
-
-The project follows a layered architecture.
-
-```text
-Client
-   │
-Controller
-   │
-Service
-   │
-Repository
-   │
-MySQL Database
-```
-
-### Controller Layer
-
-* Handles HTTP requests
-* Performs request validation
-* Returns `ResponseEntity<T>`
-
-### Service Layer
-
-* Contains business logic
-* Handles transactions
-* Coordinates repositories
-
-### Repository Layer
-
-* Database abstraction using Spring Data JPA
-* CRUD operations
-* Custom queries
-
----
-
-# 🌐 REST API Endpoints
-
-| Method | Endpoint                           | Description         |
-| ------ | ---------------------------------- | ------------------- |
-| POST   | `/users`                           | Register a new user |
-| POST   | `/wallets/{walletId}/deposits`     | Deposit funds       |
-| POST   | `/wallets/{walletId}/withdrawals`  | Withdraw funds      |
-| POST   | `/transactions`                    | Transfer money      |
-| GET    | `/wallets/{walletId}/transactions` | Transaction history |
-
----
-
-# 🗺 Roadmap
-
-## ✅ V1 – Core Backend
-
-* User Management
-* Wallet Management
-* Money Transfer
-* Transaction History
-* Global Exception Handling
-* DTO Mapping
-
-## 🚧 V2 – Authentication & Authorization
-
-* Spring Security
-* JWT Authentication
-* Role-Based Access Control (RBAC)
-
-## 📦 V3 – Database Versioning
-
-* Flyway Migration
-* Schema Version Control
-
-## ⚡ V4 – Concurrency
-
-* Optimistic Locking (`@Version`)
-* Race Condition Handling
-
-## 🚀 V5 – Scalability
-
-* Redis Caching
-* Apache Kafka
-* Asynchronous Transaction Processing
-
----
-
-# ⚙️ Running the Project
-
-## 1. Clone the Repository
-
-```bash
-git clone https://github.com/lakhanchaudhary25/flexpay.git
-```
-
----
-
-## 2. Configure MySQL
-
-Update:
-
-```properties
-src/main/resources/application.properties
-```
-
-Example:
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/flexpay_db
-spring.datasource.username=your_username
-spring.datasource.password=your_password
-
-spring.jpa.hibernate.ddl-auto=update
-```
-
----
-
-## 3. Run the Application
-
-Using Maven Wrapper:
-
-```bash
-./mvnw spring-boot:run
-```
-
-Or on Windows:
-
-```bash
-mvnw.cmd spring-boot:run
-```
-
----
-
-# 📚 Learning Objectives
-
-This project demonstrates practical experience with:
-
-* Spring Boot
-* REST API Design
-* Spring Data JPA
-* Hibernate ORM
-* Transaction Management
-* DTO Pattern
-* Layered Architecture
-* Exception Handling
-* Validation
-* Clean Code Practices
-
----
-
-# 📌 Project Status
-
-**Version:** V1 – Core Architecture
-
-Future versions will introduce authentication, authorization, concurrency handling, database migrations, caching, and event-driven architecture to evolve FlexPay into a production-ready financial backend.
-
----
-
-> *"Building scalable backend systems one transaction at a time."*
+This project is actively being developed as a Spring Boot learning exercise. The authentication changes currently in progress are unfinished, and automated coverage is minimal. Features and roadmap items should be considered learning milestones, not claims of production readiness.
