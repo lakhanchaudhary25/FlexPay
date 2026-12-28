@@ -9,6 +9,7 @@ import com.FlexPay.FlexPay.entities.Wallet;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Component
 public class TransactionMapper {
@@ -89,10 +90,13 @@ public class TransactionMapper {
 
    }
 
-    public TransferResponse toTransferResponse(String message , Long id){
+    public TransferResponse toTransferResponse(String message , Transaction transaction){
         TransferResponse transferResponse = new TransferResponse();
         transferResponse.setMessage(message);
-        transferResponse.setTransactionId(id);
+        transferResponse.setTransactionId(transaction.getId());
+        transferResponse.setData(LocalDateTime.now());
+        transferResponse.setRecieverId(transaction.getReceiverWallet().getId());
+        transferResponse.setSenderId(transaction.getSenderWallet().getId());
         return transferResponse;
     }
 

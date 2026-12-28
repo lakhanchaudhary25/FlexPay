@@ -1,5 +1,7 @@
 package com.FlexPay.FlexPay.entities;
 
+import com.FlexPay.FlexPay.enums.Role;
+import com.FlexPay.FlexPay.enums.WalletStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -22,7 +24,9 @@ public class Wallet {
     //BigDecimal for precise Decimal Operations
     @Column(nullable = false)
     private BigDecimal balance;
-
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WalletStatus walletStatus;
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;

@@ -14,9 +14,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class TransferRequest {
     @NotNull
-    private Long senderWallet;
-    @NotNull
-    private Long receiverWallet;
+    private Long receiverId;
     @NotNull
     @Positive(message = "negative amount not allowed")
     private BigDecimal amount;

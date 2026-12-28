@@ -9,7 +9,7 @@ import com.FlexPay.FlexPay.exception.*;
 import com.FlexPay.FlexPay.mapper.TransactionMapper;
 import com.FlexPay.FlexPay.repository.TransactionRepository;
 import com.FlexPay.FlexPay.repository.WalletRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -34,22 +34,22 @@ public class TransferServiceImpl implements TransferService{
     }
     @Transactional
     @Override
-    public TransferResponse transfer(TransferRequest request) {
+    public TransferResponse transfer(TransferRequest request,Long userId) {
 
         //cheap check
         if (request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalAmountException("Invalid amount entered.");
         }
         //cheap check
-        if(request.getSenderWallet()
-                .equals(request.getReceiverWallet())){
+        if(userId
+                .equals(request.getReceiverId())){
 
             throw new SelfTransferException("Self Transfer is not allowed");
         }
         //database query
-        Wallet sender = walletRepository.findById(request.getSenderWallet())
+        Wallet sender = walletRepository.findByUserId(userId)
                 .orElseThrow(()->new WalletNotFoundException("Wallet Not Found"));
-        Wallet receiver = walletRepository.findById(request.getReceiverWallet())
+        Wallet receiver = walletRepository.findByUserId(request.getReceiverId())
                 .orElseThrow(()->new WalletNotFoundException("Wallet Not Found"));
 
         if(sender.getBalance()
@@ -64,13 +64,14 @@ public class TransferServiceImpl implements TransferService{
         transaction.setType(TRANSFER);
         transactionRepository.save(transaction);
 
-        return mapper.toTransferResponse("Transfer successfull",transaction.getId());
+        return mapper.toTransferResponse("Transfer successfull",transaction);
 
     }
 
     @Override
     public TransactionDetailResponse getTransactionDetail(Long id) {
-      Transaction tx=  transactionRepository.findById(id)
+        Wallet wallet = walletRepository.findByUserId(id).orElseThrow(()-> new WalletNotFoundException("wallet not found"));
+      Transaction tx=  transactionRepository.findById(wallet.getId())
                 .orElseThrow(()->new TransactionNotFoundException("No transaction available"));
 
         return mapper.toTransactionDetail(tx);
@@ -78,9 +79,9 @@ public class TransferServiceImpl implements TransferService{
 
     @Override
     public List<TransactionHistoryResponse> getTransactionHistoryResponse(Long id) {
-        walletRepository.findById(id)
+      Wallet wallet=  walletRepository.findByUserId(id)
                 .orElseThrow(() -> new WalletNotFoundException("Wallet not found."));
-        List<Transaction>transaction= transactionRepository.findBySenderWallet_IdOrReceiverWallet_IdOrderByCreatedAtDesc(id,id);
+        List<Transaction>transaction= transactionRepository.findTransactionsByWalletIds(wallet.getId());
         return transaction.stream().map(mapper::transactionHistoryResponse).toList();
     }
 }

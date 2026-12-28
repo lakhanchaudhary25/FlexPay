@@ -7,9 +7,11 @@ import com.FlexPay.FlexPay.dto.response.BalanceEnquiryResponse;
 import com.FlexPay.FlexPay.dto.response.DepositResponse;
 import com.FlexPay.FlexPay.dto.response.TransactionHistoryResponse;
 import com.FlexPay.FlexPay.dto.response.WithdrawResponse;
+import com.FlexPay.FlexPay.security.CustomUserDetails;
 import com.FlexPay.FlexPay.services.TransferService;
 import com.FlexPay.FlexPay.services.WalletService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -25,26 +27,29 @@ public class WalletController {
         this.transferService = transferService;
     }
 
-    @GetMapping("/{walletId}/balance")
-    public BalanceEnquiryResponse checkBalance(@Valid @PathVariable Long walletId){
-        return walletService.checkBalance(walletId);
+    @GetMapping("/balance")
+    public BalanceEnquiryResponse checkBalance(@AuthenticationPrincipal CustomUserDetails userDetails){
+        Long userId = userDetails.getID();
+        return walletService.checkBalance(userId);
     }
 
-    @PostMapping("/{walletId}/deposits")
-    public DepositResponse depositMoney( @PathVariable Long walletId ,
+    @PostMapping("/deposits")
+    public DepositResponse depositMoney( @AuthenticationPrincipal CustomUserDetails userDetails,
                                          @Valid @RequestBody DepositRequest request) {
-        return walletService.depositMoney(walletId, request);
+
+        Long userId = userDetails.getID();
+        return walletService.depositMoney(userId, request);
     }
 
-    @GetMapping("/{walletId}/Transactions")
-    public List<TransactionHistoryResponse> getTransactionHistory(@PathVariable Long walletId ){
-
-        return transferService.getTransactionHistoryResponse(walletId);
+    @GetMapping("/transactions")
+    public List<TransactionHistoryResponse> getTransactionHistory( @AuthenticationPrincipal CustomUserDetails userDetails){
+        Long userId = userDetails.getID();
+        return transferService.getTransactionHistoryResponse(userId);
     }
-    @PostMapping("/{walletId}/withdrawals")
-    public WithdrawResponse withdraw(@PathVariable Long walletId, @Valid @RequestBody WithdrawRequest withdrawRequest){
-
-        return walletService.withdrawMoney(walletId,withdrawRequest);
+    @PostMapping("/withdrawals")
+    public WithdrawResponse withdraw(@AuthenticationPrincipal CustomUserDetails userDetails, @Valid @RequestBody WithdrawRequest withdrawRequest){
+        Long userId = userDetails.getID();
+        return walletService.withdrawMoney(userId,withdrawRequest);
     }
 
 }

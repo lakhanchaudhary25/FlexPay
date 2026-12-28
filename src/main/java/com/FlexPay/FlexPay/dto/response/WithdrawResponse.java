@@ -14,4 +14,5 @@ import java.math.BigDecimal;
 public class WithdrawResponse {
     private String message;
     private BigDecimal balance;
+
 }
