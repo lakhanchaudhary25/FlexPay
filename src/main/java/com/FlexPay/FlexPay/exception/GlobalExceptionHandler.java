@@ -65,6 +65,45 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(TokenNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTokenNotFound
+            (TokenNotFoundException ex , HttpServletRequest request) {
+
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                buildErrorResponse(HttpStatus.NOT_FOUND,
+                        ex.getMessage(),
+                        request)
+        );
+    }
+
+    @ExceptionHandler(TokenExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleTokenExpired
+            (TokenExpiredException ex, HttpServletRequest request) {
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                buildErrorResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request)
+        );
+    }
+
+    @ExceptionHandler(TokenReuseException.class)
+    public ResponseEntity<ErrorResponse> handleTokenReuse
+            (TokenReuseException ex, HttpServletRequest request) {
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                buildErrorResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request)
+        );
+    }
+
+    @ExceptionHandler(UserBlockedException.class)
+    public ResponseEntity<ErrorResponse> handleUserBlocked
+            (UserBlockedException ex, HttpServletRequest request) {
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                buildErrorResponse(HttpStatus.FORBIDDEN, ex.getMessage(), request)
+        );
+    }
+
     @ExceptionHandler(PhoneNumberAlreadyExists.class)
             public ResponseEntity<ErrorResponse> handlePhoneNumberAlreadyExists(
                     PhoneNumberAlreadyExists ex , HttpServletRequest request){
