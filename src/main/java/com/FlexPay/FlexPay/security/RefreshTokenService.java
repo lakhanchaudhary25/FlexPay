@@ -1,9 +1,16 @@
 package com.FlexPay.FlexPay.security;
 import com.FlexPay.FlexPay.entities.RefreshToken;
 import com.FlexPay.FlexPay.entities.User;
+import com.FlexPay.FlexPay.enums.AccountStatus;
+import com.FlexPay.FlexPay.exception.TokenExpiredException;
+import com.FlexPay.FlexPay.exception.TokenNotFoundException;
+import com.FlexPay.FlexPay.exception.TokenReuseException;
+import com.FlexPay.FlexPay.exception.UserBlockedException;
 import com.FlexPay.FlexPay.repository.RefreshTokenRepository;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -18,11 +25,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Service
 public class RefreshTokenService {
-
+    private final TokenFamilyRevocationService tokenFamilyRevocationService;
     private final RefreshTokenRepository tokenRepository;
     @Value("${jwt.refresh-token-expiration}")
     private long refreshTokenExpiration;
     private final SecureRandom secureRandom = new SecureRandom();
+
 
     public String generateRefreshToken(){
         byte[] randomBytes = new byte[32];
@@ -66,5 +74,49 @@ public class RefreshTokenService {
 
         return rawToken;
     }
+
+    public RefreshToken validateRefreshToken(String rawToken){
+
+        String hashToken = hashToken(rawToken);
+
+        RefreshToken token = tokenRepository.findByTokenHash(hashToken).
+                orElseThrow(()-> new TokenNotFoundException("Invalid Refresh Token"));
+
+        if (!token.getExpiresAt().isAfter(Instant.now())) {
+            throw new TokenExpiredException("Refresh token expired");
+        }
+
+        if (token.getRevokedAt() != null) {
+            tokenFamilyRevocationService.revokeTokenFamily(
+                    token.getFamilyId()
+            );
+
+            throw new TokenReuseException("Refresh token already used");
+        }
+         User user = token.getUser();
+
+        if(user.getAccountStatus()!= AccountStatus.ACTIVE){
+             throw new UserBlockedException("the User is Blocked");
+        }
+
+        return token;
+
+
+    }
+
+   @Transactional
+    public String rotateRefreshToken(String rawToken){
+
+        RefreshToken token = validateRefreshToken(rawToken);
+
+        token.setRevokedAt(Instant.now());
+
+        User user = token.getUser();
+
+        return createRefreshToken(user, token.getFamilyId());
+    }
+
+
+
 
 }
