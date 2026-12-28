@@ -11,10 +11,11 @@ import com.FlexPay.FlexPay.security.CustomUserDetails;
 import com.FlexPay.FlexPay.services.TransferService;
 import com.FlexPay.FlexPay.services.WalletService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -28,28 +29,28 @@ public class WalletController {
     }
 
     @GetMapping("/balance")
-    public BalanceEnquiryResponse checkBalance(@AuthenticationPrincipal CustomUserDetails userDetails){
+    public ResponseEntity<BalanceEnquiryResponse> checkBalance(@AuthenticationPrincipal CustomUserDetails userDetails){
         Long userId = userDetails.getID();
-        return walletService.checkBalance(userId);
+        return ResponseEntity.ok(walletService.checkBalance(userId));
     }
 
     @PostMapping("/deposits")
-    public DepositResponse depositMoney( @AuthenticationPrincipal CustomUserDetails userDetails,
+    public ResponseEntity<DepositResponse> depositMoney( @AuthenticationPrincipal CustomUserDetails userDetails,
                                          @Valid @RequestBody DepositRequest request) {
 
         Long userId = userDetails.getID();
-        return walletService.depositMoney(userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(walletService.depositMoney(userId, request));
     }
 
     @GetMapping("/transactions")
-    public List<TransactionHistoryResponse> getTransactionHistory( @AuthenticationPrincipal CustomUserDetails userDetails){
+    public ResponseEntity<List<TransactionHistoryResponse>> getTransactionHistory( @AuthenticationPrincipal CustomUserDetails userDetails){
         Long userId = userDetails.getID();
-        return transferService.getTransactionHistoryResponse(userId);
+        return ResponseEntity.ok(transferService.getTransactionHistoryResponse(userId));
     }
     @PostMapping("/withdrawals")
-    public WithdrawResponse withdraw(@AuthenticationPrincipal CustomUserDetails userDetails, @Valid @RequestBody WithdrawRequest withdrawRequest){
+    public ResponseEntity<WithdrawResponse> withdraw(@AuthenticationPrincipal CustomUserDetails userDetails, @Valid @RequestBody WithdrawRequest withdrawRequest){
         Long userId = userDetails.getID();
-        return walletService.withdrawMoney(userId,withdrawRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(walletService.withdrawMoney(userId,withdrawRequest));
     }
 
 }

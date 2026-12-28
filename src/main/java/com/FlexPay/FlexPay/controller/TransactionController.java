@@ -35,10 +35,8 @@ public class TransactionController {
     @GetMapping("/Details")
     public ResponseEntity<TransactionDetailResponse> transactionDetail(@AuthenticationPrincipal CustomUserDetails userDetails){
 
-        Long userID = userDetails.getID();
-        TransactionDetailResponse response= transferService.getTransactionDetail(userID);
-
-         return ResponseEntity.ok(response);
+        Long userId = userDetails.getID();
+        return ResponseEntity.ok(transferService.getTransactionDetail(userId));
     }
 
 

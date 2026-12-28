@@ -3,9 +3,9 @@ package com.FlexPay.FlexPay.controller;
 import com.FlexPay.FlexPay.dto.request.ChangePasswordRequest;
 import com.FlexPay.FlexPay.dto.response.PasswordChangeResponse;
 import com.FlexPay.FlexPay.dto.response.RegisterUserResponse;
-import com.FlexPay.FlexPay.entities.User;
 import com.FlexPay.FlexPay.security.CustomUserDetails;
 import com.FlexPay.FlexPay.services.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,15 +22,15 @@ public class UserController {
     public ResponseEntity<RegisterUserResponse> getUser(@AuthenticationPrincipal CustomUserDetails userDetails){
 
         Long userId = userDetails.getID();
-        return ResponseEntity.status(HttpStatus.OK).body(userService.getUserById(userId));
+        return ResponseEntity.ok(userService.getUserById(userId));
     }
 
    @PutMapping("/passwords")
-    public ResponseEntity<PasswordChangeResponse> changePassword(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody ChangePasswordRequest request){
+    public ResponseEntity<PasswordChangeResponse> changePassword(@AuthenticationPrincipal CustomUserDetails userDetails, @Valid @RequestBody ChangePasswordRequest request){
 
         Long userId = userDetails.getID();
 
-        return  ResponseEntity.status(HttpStatus.OK).body(userService.changePassword(request,userId));
+        return ResponseEntity.ok(userService.changePassword(request,userId));
 
    }
 
