@@ -1,5 +1,7 @@
 package com.FlexPay.FlexPay.entities;
 
+import com.FlexPay.FlexPay.enums.AccountStatus;
+import com.FlexPay.FlexPay.enums.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,6 +30,13 @@ public class User {
     private String email;
     @Column(nullable = false )
     private String hashedPassword;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AccountStatus accountStatus;
+
     private String profilePictureUrl;
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -39,4 +48,6 @@ public class User {
             fetch = FetchType.LAZY
     )
     private Wallet wallet;
+    @Column(nullable = false)
+    private int tokenVersion=0;
 }

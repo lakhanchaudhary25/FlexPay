@@ -1,32 +1,37 @@
 package com.FlexPay.FlexPay.controller;
 
-import com.FlexPay.FlexPay.dto.request.LoginRequest;
-import com.FlexPay.FlexPay.dto.request.RegisterUserRequest;
-import com.FlexPay.FlexPay.dto.response.LoginResponse;
+import com.FlexPay.FlexPay.dto.request.ChangePasswordRequest;
+import com.FlexPay.FlexPay.dto.response.PasswordChangeResponse;
 import com.FlexPay.FlexPay.dto.response.RegisterUserResponse;
+import com.FlexPay.FlexPay.entities.User;
+import com.FlexPay.FlexPay.security.CustomUserDetails;
 import com.FlexPay.FlexPay.services.UserService;
-import jakarta.validation.Valid;
-import org.springframework.stereotype.Controller;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/users")
 public class UserController {
 
     private final UserService userService;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
+    @GetMapping
+    public ResponseEntity<RegisterUserResponse> getUser(@AuthenticationPrincipal CustomUserDetails userDetails){
+
+        Long userId = userDetails.getID();
+        return ResponseEntity.status(HttpStatus.OK).body(userService.getUserById(userId));
     }
 
+   @PutMapping("/passwords")
+    public ResponseEntity<PasswordChangeResponse> changePassword(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody ChangePasswordRequest request){
 
-    @PostMapping()
-    public RegisterUserResponse registerUser(@Valid @RequestBody RegisterUserRequest request) {
-        return userService.registerUser(request);
-    }
+        Long userId = userDetails.getID();
 
-    @PostMapping("/login")
-    public LoginResponse userLogin(@Valid @RequestBody LoginRequest loginRequest){
-        return userService.loginUser(loginRequest);
-    }
+        return  ResponseEntity.status(HttpStatus.OK).body(userService.changePassword(request,userId));
+
+   }
+
 }

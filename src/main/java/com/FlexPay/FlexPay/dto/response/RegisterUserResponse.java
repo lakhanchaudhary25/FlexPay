@@ -1,5 +1,6 @@
 package com.FlexPay.FlexPay.dto.response;
 
+import com.FlexPay.FlexPay.enums.AccountStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,6 +15,7 @@ public class RegisterUserResponse {
     private String phoneNumber;
     private String email;
     private String profilePictureUrl;
+    private AccountStatus status;
 }
 
 

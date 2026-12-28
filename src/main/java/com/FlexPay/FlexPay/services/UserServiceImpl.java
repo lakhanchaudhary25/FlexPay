@@ -1,77 +1,148 @@
 package com.FlexPay.FlexPay.services;
 
+import com.FlexPay.FlexPay.dto.request.ChangePasswordRequest;
 import com.FlexPay.FlexPay.dto.request.LoginRequest;
 import com.FlexPay.FlexPay.dto.request.RegisterUserRequest;
 import com.FlexPay.FlexPay.dto.response.LoginResponse;
+import com.FlexPay.FlexPay.dto.response.LogoutResponse;
+import com.FlexPay.FlexPay.dto.response.PasswordChangeResponse;
 import com.FlexPay.FlexPay.dto.response.RegisterUserResponse;
 import com.FlexPay.FlexPay.entities.User;
 import com.FlexPay.FlexPay.entities.Wallet;
+import com.FlexPay.FlexPay.enums.AccountStatus;
+import com.FlexPay.FlexPay.enums.Role;
+import com.FlexPay.FlexPay.enums.WalletStatus;
 import com.FlexPay.FlexPay.exception.EmailAlreadyExistsException;
+import com.FlexPay.FlexPay.exception.IncorrectCurrentPasswordException;
 import com.FlexPay.FlexPay.exception.PhoneNumberAlreadyExists;
-import com.FlexPay.FlexPay.exception.InvalidLoginCredentialException;
 import com.FlexPay.FlexPay.mapper.UserMapper;
 import com.FlexPay.FlexPay.repository.UserRepository;
+import com.FlexPay.FlexPay.security.CustomUserDetails;
+import com.FlexPay.FlexPay.security.JwtService;
+import com.FlexPay.FlexPay.security.RefreshTokenService;
 import jakarta.transaction.Transactional;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
-import java.util.Optional;
+import java.util.UUID;
 
+@RequiredArgsConstructor
 @Service
 public class UserServiceImpl implements UserService {
 
 
-//****** Dependency Injection in my FlexPay using Constructor injection ************************//
-    private final BCryptPasswordEncoder passwordEncoder;
+    //****** Dependency Injection in my FlexPay using Constructor injection ************************//
+    private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    public UserServiceImpl(BCryptPasswordEncoder passwordEncoder, UserMapper userMapper,
-                           UserRepository userRepository) {
-        this.passwordEncoder = passwordEncoder;
-        this.userMapper = userMapper;
-        this.userRepository = userRepository;
-    }
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
 
 
     @Override
-    public LoginResponse loginUser(LoginRequest request){
-        Optional<User> optionalUser =
-                userRepository.findByEmail(request.getEmail());
-        if(optionalUser.isEmpty()) {
-            throw new InvalidLoginCredentialException("Invalid Email or Password");
+    public LoginResponse loginUser(LoginRequest request) {
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                request.getEmail(),
+                request.getPassword()
+        ));
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+          User user = userDetails.getUser();
+        if (user == null) {
+            throw new UsernameNotFoundException("Authenticated user not found");
         }
-        User user = optionalUser.get();
-        if(!passwordEncoder.matches(request.getPassword(),user.getHashedPassword())){
-            throw new InvalidLoginCredentialException("Invalid Email or Password");
-        }
-        return userMapper.toLoginResponse("Logged In Successfully");
+        UUID familyId = UUID.randomUUID();
+
+       String refreshToken= refreshTokenService.createRefreshToken(
+                user,
+                familyId
+        );
+
+        String accessToken = jwtService.generateToken(authentication, userDetails.getTokenVersion());
+
+        return   userMapper.toLoginResponse( refreshToken,
+                accessToken,
+                "Bearer",
+                "Logged in successfully");
 
     }
+
+    @Override
+    public @Nullable RegisterUserResponse getUserById(Long id) {
+        User user = userRepository.findById(id).orElseThrow(() -> new UsernameNotFoundException(id + "Not Found"));
+
+        return userMapper.toResponse(user);
+    }
+
     @Transactional
     @Override
     public RegisterUserResponse registerUser(RegisterUserRequest request) {
 
-        if(userRepository.existsByEmail(request.getEmail())){
-            throw new EmailAlreadyExistsException("Email already exists"+request.getEmail());
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new EmailAlreadyExistsException("Email already exists" + request.getEmail());
 
         }
-        if(userRepository.existsByPhoneNumber(request.getPhoneNumber())){
-            throw new PhoneNumberAlreadyExists("Phone number already exists."+ request.getPhoneNumber());
+        if (userRepository.existsByPhoneNumber(request.getPhoneNumber())) {
+            throw new PhoneNumberAlreadyExists("Phone number already exists." + request.getPhoneNumber());
         }
         User user = userMapper.toEntity(request);
-
+        user.setRole(Role.USER);
+        user.setAccountStatus(AccountStatus.ACTIVE);
         user.setHashedPassword(
                 passwordEncoder.encode(request.getPassword())
         );
-        Wallet wallet =new Wallet();
+        Wallet wallet = new Wallet();
         wallet.setBalance(BigDecimal.ZERO);
+        wallet.setWalletStatus(WalletStatus.ACTIVE);
         wallet.setUser(user);
         user.setWallet(wallet);
-        User savedUser= userRepository.save
+        User savedUser = userRepository.save
                 (user);
 
-              return  userMapper.toResponse(savedUser);
+        return userMapper.toResponse(savedUser);
+
+
+    }
+    @Transactional
+    @Override
+    public LogoutResponse logoutUser(Long id) {
+        User user = userRepository.findById(id).orElseThrow(()->
+              new  UsernameNotFoundException("user Not Found"));
+
+        user.setTokenVersion(user.getTokenVersion()+1);
+        return new LogoutResponse("Logged out successfully");
+
+    }
+
+    @Transactional
+    @Override
+    public PasswordChangeResponse changePassword(ChangePasswordRequest request, Long id) {
+
+        User user = userRepository.findById(id).orElseThrow
+                (() -> new UsernameNotFoundException("user Not found " + id));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getHashedPassword())){
+            throw new IncorrectCurrentPasswordException("Incorrect password entered");}
+        if (passwordEncoder.matches(
+                request.getNewPassword(),
+                user.getHashedPassword())) {
+            throw new IllegalArgumentException(
+                    "New password must be different from current password"
+            );
+        }
+            user.setHashedPassword(passwordEncoder.encode(request.getNewPassword()));
+
+            user.setTokenVersion(user.getTokenVersion() + 1);
+
+            return new PasswordChangeResponse("Password changed successfully");
 
 
 
