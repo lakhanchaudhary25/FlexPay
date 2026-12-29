@@ -5,7 +5,6 @@ FlexPay is a learning project: a Spring Boot REST API for user accounts and a di
 ## Features
 
 - User registration with request validation, BCrypt password hashing, and automatic wallet creation.
-- Authenticated profile retrieval and partial updates for a user's name and profile-picture URL.
 - Wallet balance checks, deposits, withdrawals, and peer-to-peer transfers.
 - Transaction records for wallet activity and a transaction-history endpoint.
 - Layered application structure with controllers, services, repositories, entities, request/response DTOs, and mappers.
@@ -20,9 +19,9 @@ FlexPay is a learning project: a Spring Boot REST API for user accounts and a di
 - Refreshing rotates the token: the old token is revoked and a replacement refresh token and access token are returned.
 - Refresh-token families are tracked. Reuse of a revoked refresh token triggers revocation of active tokens in that family.
 - Refresh-token validation also checks expiration and whether the account is active.
-- Logging out all devices and changing a password increment the user's token version, which invalidates previously issued access tokens.
+- Logging out all devices and changing a password increment the user's token version and revoke all active refresh tokens for that account.
 
-Access tokens are configured for 15 minutes and refresh tokens for 7 days in `application.properties`. Keep signing keys and database credentials outside source control, and store issued tokens securely on the client.
+Access tokens are configured for 15 minutes and refresh tokens for 7 days in `application.properties`. Keep signing keys and database credentials outside source control, and store issued tokens securely on the client. The current API returns both tokens in JSON; if the refresh token is moved to an automatically attached cookie, add CSRF protection before relying on that cookie.
 
 After login, send the access token on protected requests:
 
@@ -47,10 +46,8 @@ The response contains the new access token and rotated refresh token. A refresh 
 | `POST` | `/auth/users` | Register a user | Public |
 | `POST` | `/auth/tokens` | Log in and issue tokens | Public |
 | `POST` | `/auth/refresh` | Rotate refresh token and issue new tokens | Public |
-| `POST` | `/auth/logout-all-devices` | Invalidate existing access tokens for the user | Bearer token |
-| `GET` | `/users/me` | Get the authenticated user's profile | Bearer token |
-| `GET` | `/users` | Compatibility alias for the authenticated user's profile | Bearer token |
-| `PATCH` | `/users/me` | Update the authenticated user's name and/or profile-picture URL | Bearer token |
+| `POST` | `/auth/logout-all-devices` | Invalidate access tokens and revoke refresh tokens for the user | Bearer token |
+| `GET` | `/users` | Get the authenticated user's profile | Bearer token |
 | `PUT` | `/users/passwords` | Change the authenticated user's password | Bearer token |
 | `GET` | `/wallets/balance` | Check the authenticated user's balance | Bearer token |
 | `POST` | `/wallets/deposits` | Deposit funds | Bearer token |
@@ -75,8 +72,8 @@ Successful registration and money-moving requests return `201 Created`. Reads, l
 
 1. Install Java 21 and start a local MySQL server.
 2. Create the `wallet_db` database.
-3. Configure the datasource URL and credentials in `src/main/resources/application.properties` for your local environment. Do not commit real credentials.
-4. Set `JWT_SECRET` to a Base64-encoded signing key of at least 256 bits.
+3. Set `DB_USERNAME` and `DB_PASSWORD` in your environment; optionally set `DB_URL` to override the local default.
+4. Set `JWT_SECRET` to a Base64-encoded signing key of at least 256 bits. For a fresh local schema only, set `DDL_AUTO=update`; the default is `validate`.
 5. Start the application:
 
    ```bash
@@ -89,15 +86,16 @@ Run the test suite with:
 ./mvnw test
 ```
 
-Hibernate currently updates the local schema automatically. Database migrations are planned; this setup is not intended for production.
+Hibernate validates the schema by default and SQL statement logging is off by default. Database migrations are planned; `DDL_AUTO=update` is for local development only, and this setup is not intended for production.
 
 ## Current limitations
 
 - Automated test coverage is still minimal; token and wallet behavior need focused tests.
-- Transfers lock both wallet rows in ascending user-ID order and reject inactive wallets. Deposits and withdrawals do not yet use wallet locks, so concurrent operations across these flows still need additional concurrency protection and testing.
-- Transaction-history pagination and idempotency for retried money-moving requests are not implemented.
+- Transfers lock both wallet rows in ascending user-ID order and reject inactive wallets. Deposits and withdrawals do not yet use wallet locks, so concurrent operations across those flows still need protection and testing.
+- The transfer endpoint requires an `Idempotency-Key` header, but deduplication is not implemented yet; retries can still create duplicate transfers.
+- Transaction-history pagination is not implemented.
 - The transaction-detail lookup needs correction: it currently uses the wallet ID to query a transaction record.
-- Logout-all-devices and password changes invalidate existing access tokens through token versioning, but do not yet revoke refresh tokens. Refresh-token revocation on those actions is a hardening task.
+- Login and refresh endpoints do not yet have rate limiting or account lockout protections; add and test those before exposing the service publicly.
 
 Do not use FlexPay to handle real funds or as a production financial service.
 
