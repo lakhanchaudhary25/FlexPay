@@ -1,6 +1,5 @@
 package com.FlexPay.FlexPay.repository;
 
-import com.FlexPay.FlexPay.entities.Transaction;
 import com.FlexPay.FlexPay.entities.Wallet;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;

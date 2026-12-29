@@ -8,6 +8,8 @@ import com.FlexPay.FlexPay.dto.response.TransferResponse;
 import com.FlexPay.FlexPay.security.CustomUserDetails;
 import com.FlexPay.FlexPay.services.TransferService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,9 +29,10 @@ public class TransactionController {
 
     @PostMapping
     public ResponseEntity<TransferResponse> transferMoney(@Valid @RequestBody TransferRequest request, @AuthenticationPrincipal CustomUserDetails
-                                                          userDetails){
+                                                          userDetails,@RequestHeader("Idempotency-Key")@NotBlank(message = "Idempotency key cannot be blank")
+                                                          @Size(max = 100, message = "Idempotency key is too long") String idempotencyKey){
         Long userId= userDetails.getID();
-       TransferResponse response= transferService.transfer(request,userId);
+       TransferResponse response= transferService.transfer(request,userId,idempotencyKey);
        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     @GetMapping("/Details")

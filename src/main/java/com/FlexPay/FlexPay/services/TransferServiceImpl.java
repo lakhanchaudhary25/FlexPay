@@ -35,7 +35,7 @@ public class TransferServiceImpl implements TransferService{
     }
     @Transactional
     @Override
-    public TransferResponse transfer(TransferRequest request,Long userId) {
+    public TransferResponse transfer(TransferRequest request, Long userId, String idempotencyKey) {
 
         //cheap check
         if (request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
