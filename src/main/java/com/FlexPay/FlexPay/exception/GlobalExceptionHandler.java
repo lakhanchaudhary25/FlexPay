@@ -70,8 +70,8 @@ public class GlobalExceptionHandler {
             (TokenNotFoundException ex , HttpServletRequest request) {
 
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                buildErrorResponse(HttpStatus.NOT_FOUND,
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                buildErrorResponse(HttpStatus.UNAUTHORIZED,
                         ex.getMessage(),
                         request)
         );

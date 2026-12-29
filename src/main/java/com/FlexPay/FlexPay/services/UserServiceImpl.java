@@ -135,6 +135,7 @@ public class UserServiceImpl implements UserService {
               new  UsernameNotFoundException("user Not Found"));
 
         user.setTokenVersion(user.getTokenVersion()+1);
+        refreshTokenService.revokeAllForUser(user.getId());
         return new LogoutResponse("Logged out successfully");
 
     }
@@ -158,6 +159,7 @@ public class UserServiceImpl implements UserService {
             user.setHashedPassword(passwordEncoder.encode(request.getNewPassword()));
 
             user.setTokenVersion(user.getTokenVersion() + 1);
+            refreshTokenService.revokeAllForUser(user.getId());
 
             return new PasswordChangeResponse("Password changed successfully");
 

@@ -77,6 +77,11 @@ public class RefreshTokenService {
         return rawToken;
     }
 
+    @Transactional
+    public void revokeAllForUser(Long userId) {
+        tokenRepository.revokeActiveTokensByUserId(userId, Instant.now());
+    }
+
     public RefreshToken validateRefreshToken(String rawToken){
 
         String hashToken = hashToken(rawToken);
