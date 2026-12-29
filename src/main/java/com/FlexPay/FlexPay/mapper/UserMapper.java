@@ -3,8 +3,8 @@ package com.FlexPay.FlexPay.mapper;
 import com.FlexPay.FlexPay.dto.request.RegisterUserRequest;
 import com.FlexPay.FlexPay.dto.response.LoginResponse;
 import com.FlexPay.FlexPay.dto.response.RegisterUserResponse;
+import com.FlexPay.FlexPay.dto.response.UserProfileResponse;
 import com.FlexPay.FlexPay.entities.User;
-import com.FlexPay.FlexPay.enums.Role;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -28,6 +28,17 @@ public class UserMapper {
         response.setEmail(user.getEmail());
         response.setId(user.getId());
         response.setPhoneNumber(user.getPhoneNumber());
+        response.setProfilePictureUrl(user.getProfilePictureUrl());
+        response.setStatus(user.getAccountStatus());
+        return response;
+    }
+
+    public UserProfileResponse toProfileResponse(User user) {
+        UserProfileResponse response = new UserProfileResponse();
+        response.setId(user.getId());
+        response.setName(user.getName());
+        response.setPhoneNumber(user.getPhoneNumber());
+        response.setEmail(user.getEmail());
         response.setProfilePictureUrl(user.getProfilePictureUrl());
         response.setStatus(user.getAccountStatus());
         return response;

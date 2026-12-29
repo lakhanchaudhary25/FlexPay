@@ -5,6 +5,7 @@ FlexPay is a learning project: a Spring Boot REST API for user accounts and a di
 ## Features
 
 - User registration with request validation, BCrypt password hashing, and automatic wallet creation.
+- Authenticated profile retrieval and partial updates for a user's name and profile-picture URL.
 - Wallet balance checks, deposits, withdrawals, and peer-to-peer transfers.
 - Transaction records for wallet activity and a transaction-history endpoint.
 - Layered application structure with controllers, services, repositories, entities, request/response DTOs, and mappers.
@@ -47,7 +48,9 @@ The response contains the new access token and rotated refresh token. A refresh 
 | `POST` | `/auth/tokens` | Log in and issue tokens | Public |
 | `POST` | `/auth/refresh` | Rotate refresh token and issue new tokens | Public |
 | `POST` | `/auth/logout-all-devices` | Invalidate existing access tokens for the user | Bearer token |
-| `GET` | `/users` | Get the authenticated user's profile | Bearer token |
+| `GET` | `/users/me` | Get the authenticated user's profile | Bearer token |
+| `GET` | `/users` | Compatibility alias for the authenticated user's profile | Bearer token |
+| `PATCH` | `/users/me` | Update the authenticated user's name and/or profile-picture URL | Bearer token |
 | `PUT` | `/users/passwords` | Change the authenticated user's password | Bearer token |
 | `GET` | `/wallets/balance` | Check the authenticated user's balance | Bearer token |
 | `POST` | `/wallets/deposits` | Deposit funds | Bearer token |
@@ -91,7 +94,7 @@ Hibernate currently updates the local schema automatically. Database migrations 
 ## Current limitations
 
 - Automated test coverage is still minimal; token and wallet behavior need focused tests.
-- Wallet operations use database transactions, but concurrent balance updates are not protected yet. Simultaneous withdrawals or transfers can therefore require additional concurrency controls.
+- Transfers lock both wallet rows in ascending user-ID order and reject inactive wallets. Deposits and withdrawals do not yet use wallet locks, so concurrent operations across these flows still need additional concurrency protection and testing.
 - Transaction-history pagination and idempotency for retried money-moving requests are not implemented.
 - The transaction-detail lookup needs correction: it currently uses the wallet ID to query a transaction record.
 - Logout-all-devices and password changes invalidate existing access tokens through token versioning, but do not yet revoke refresh tokens. Refresh-token revocation on those actions is a hardening task.
@@ -101,7 +104,7 @@ Do not use FlexPay to handle real funds or as a production financial service.
 ## Roadmap
 
 1. Learn JUnit 5 and Mockito, then add unit and integration tests for the existing authentication and wallet flows.
-2. Protect wallet updates against concurrent transfers and withdrawals; test competing operations and balance invariants.
+2. Extend concurrency protection to deposits and withdrawals; test competing operations and balance invariants across all wallet flows.
 3. Add idempotency to money-moving requests so retries cannot apply the same operation twice.
 4. Add stable, paginated transaction history.
 5. Add an email outbox so email delivery can be retried without coupling it to the main database transaction.

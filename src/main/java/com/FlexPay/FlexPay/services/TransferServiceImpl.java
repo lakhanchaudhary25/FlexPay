@@ -5,6 +5,7 @@ import com.FlexPay.FlexPay.dto.response.TransactionHistoryResponse;
 import com.FlexPay.FlexPay.dto.response.TransferResponse;
 import com.FlexPay.FlexPay.entities.Transaction;
 import com.FlexPay.FlexPay.entities.Wallet;
+import com.FlexPay.FlexPay.enums.WalletStatus;
 import com.FlexPay.FlexPay.exception.*;
 import com.FlexPay.FlexPay.mapper.TransactionMapper;
 import com.FlexPay.FlexPay.repository.TransactionRepository;
@@ -47,11 +48,35 @@ public class TransferServiceImpl implements TransferService{
             throw new SelfTransferException("Self Transfer is not allowed");
         }
         //database query
-        Wallet sender = walletRepository.findByUserId(userId)
-                .orElseThrow(()->new WalletNotFoundException("Wallet Not Found"));
-        Wallet receiver = walletRepository.findByUserId(request.getReceiverId())
-                .orElseThrow(()->new WalletNotFoundException("Wallet Not Found"));
+        // Determine a consistent lock order using USER IDs
+        Long firstUserId = Math.min(userId, request.getReceiverId());
+        Long secondUserId = Math.max(userId, request.getReceiverId());
 
+// Acquire locks in ascending user ID order
+        Wallet firstWallet = walletRepository.findByUserIdForUpdate(firstUserId)
+                .orElseThrow(() -> new WalletNotFoundException("Wallet Not Found"));
+
+        Wallet secondWallet = walletRepository.findByUserIdForUpdate(secondUserId)
+                .orElseThrow(() -> new WalletNotFoundException("Wallet Not Found"));
+
+// Restore the actual sender-receiver relationship
+        Wallet sender;
+        Wallet receiver;
+
+        if (userId.equals(firstUserId)) {
+            sender = firstWallet;
+            receiver = secondWallet;
+        } else {
+            sender = secondWallet;
+            receiver = firstWallet;
+        }
+        if (sender.getWalletStatus() != WalletStatus.ACTIVE) {
+            throw new WalletNotActiveException("Sender wallet is not active");
+        }
+
+        if (receiver.getWalletStatus() != WalletStatus.ACTIVE) {
+            throw new WalletNotActiveException("Receiver wallet is not active");
+        }
         if(sender.getBalance()
                 .compareTo(request.getAmount()) < 0){
             throw new InsufficientBalanceException("Not Enough Funds");

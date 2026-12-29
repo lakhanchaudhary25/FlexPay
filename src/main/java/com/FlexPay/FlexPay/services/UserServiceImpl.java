@@ -3,10 +3,12 @@ package com.FlexPay.FlexPay.services;
 import com.FlexPay.FlexPay.dto.request.ChangePasswordRequest;
 import com.FlexPay.FlexPay.dto.request.LoginRequest;
 import com.FlexPay.FlexPay.dto.request.RegisterUserRequest;
+import com.FlexPay.FlexPay.dto.request.UpdateUserProfileRequest;
 import com.FlexPay.FlexPay.dto.response.LoginResponse;
 import com.FlexPay.FlexPay.dto.response.LogoutResponse;
 import com.FlexPay.FlexPay.dto.response.PasswordChangeResponse;
 import com.FlexPay.FlexPay.dto.response.RegisterUserResponse;
+import com.FlexPay.FlexPay.dto.response.UserProfileResponse;
 import com.FlexPay.FlexPay.entities.User;
 import com.FlexPay.FlexPay.entities.Wallet;
 import com.FlexPay.FlexPay.enums.AccountStatus;
@@ -22,7 +24,6 @@ import com.FlexPay.FlexPay.security.JwtService;
 import com.FlexPay.FlexPay.security.RefreshTokenService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -76,10 +77,26 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public @Nullable RegisterUserResponse getUserById(Long id) {
-        User user = userRepository.findById(id).orElseThrow(() -> new UsernameNotFoundException(id + "Not Found"));
+    public UserProfileResponse getUserProfile(Long id) {
+        User user = userRepository.findById(id).orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        return userMapper.toResponse(user);
+        return userMapper.toProfileResponse(user);
+    }
+
+    @Transactional
+    @Override
+    public UserProfileResponse updateUserProfile(Long id, UpdateUserProfileRequest request) {
+        User user = userRepository.findById(id).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+        if (request.getName() != null) {
+            user.setName(request.getName().trim());
+        }
+        if (request.getProfilePictureUrl() != null) {
+            String profilePictureUrl = request.getProfilePictureUrl().trim();
+            user.setProfilePictureUrl(profilePictureUrl.isEmpty() ? null : profilePictureUrl);
+        }
+
+        return userMapper.toProfileResponse(user);
     }
 
     @Transactional
