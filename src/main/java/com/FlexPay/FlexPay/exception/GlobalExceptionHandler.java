@@ -139,6 +139,14 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),request));
     }
 
+    @ExceptionHandler(WalletNotActiveException.class)
+    public ResponseEntity<ErrorResponse> handleWalletNotActive(
+            WalletNotActiveException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                buildErrorResponse(HttpStatus.CONFLICT, ex.getMessage(), request)
+        );
+    }
+
     @ExceptionHandler(SelfTransferException.class)
     public ResponseEntity<ErrorResponse> handleSelfTransfer(SelfTransferException ex , HttpServletRequest request){
         return ResponseEntity.status(HttpStatus.CONFLICT).body(buildErrorResponse(HttpStatus.CONFLICT,
